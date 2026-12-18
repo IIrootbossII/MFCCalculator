@@ -112,7 +112,7 @@ BOOL CCalculatorDlg::OnInitDialog()
 
 	// TODO: Add extra initialization here
 	m_firstNumber = 0.0;	// 실수 타입
-	m_operator = 0;			// 정수 타입
+	m_operator = -1;			// 정수 타입
 	m_isNewInput = FALSE;	// 문자열 타입
 
 	m_currentInput = _T("");	// 실시간 입력 받는 변수 초기화
@@ -174,7 +174,7 @@ void CCalculatorDlg::OnBnClickedClear()
 {
 	// TODO: Add your control notification handler code here
 	m_firstNumber = 0.0;	// 실수 타입 변수 초기화
-	m_operator = 0;			// 정수 타입 변수 초기화
+	m_operator = -1;			// 정수 타입 변수 초기화
 	m_isNewInput = FALSE;	// 문자열 타입 변수 초기화
 
 	m_currentInput = _T("");	// 실시간 입력 받는 창 초기화
@@ -232,7 +232,65 @@ void CCalculatorDlg::OnBnClickedOperatorRange(UINT nID)
 	int clickedOperator = nID - IDC_PLUS;
 	CString strOp;
 
-	m_firstNumber = _ttof(m_currentInput);
+	// 입력된 숫자가 없는 경우
+	if (m_currentInput.IsEmpty())
+	{
+		// 이미 연산자가 선택되어 있다면 중복 입력 방지
+		if (m_operator != -1)
+		{
+			return;
+		}
+
+		// 계산 완료 상태가 아니라면 연산 불가
+		if (m_isNewInput == false)
+		{
+			return;
+		}
+
+		// 이전 계산 결과를 사용하여 새로운 연산 시작
+		CString strNumber;
+		strNumber.Format(_T("%g"), m_firstNumber);
+
+		m_calcResult.SetSel(-1, -1);
+		m_calcResult.ReplaceSel(strNumber);
+	}
+	else
+	{
+		double secondNumber = _ttof(m_currentInput);
+
+		// 기존 연산자가 존재한다면 이전 계산 먼저 수행
+		if (m_operator != -1)
+		{
+			switch (m_operator)
+			{
+			case 0:
+				m_firstNumber += secondNumber;
+				break;
+
+			case 1:
+				m_firstNumber -= secondNumber;
+				break;
+
+			case 2:
+				m_firstNumber *= secondNumber;
+				break;
+
+			case 3:
+				if (secondNumber == 0)
+				{
+					AfxMessageBox(_T("0으로 나눌 수 없습니다."));
+					return;
+				}
+
+				m_firstNumber /= secondNumber;
+				break;
+			}
+		}
+		else
+		{
+			m_firstNumber = secondNumber;
+		}
+	}
 
 	switch (clickedOperator)
 	{
@@ -251,11 +309,14 @@ void CCalculatorDlg::OnBnClickedOperatorRange(UINT nID)
 	case 3:
 		strOp = _T(" / ");
 		break;
+
+	default:
+		return;
 	}
 
 	m_calcResult.SetSel(-1, -1);
 	m_calcResult.ReplaceSel(strOp);
-	
+
 	m_currentInput = _T("");
 
 	m_operator = clickedOperator;
@@ -265,7 +326,11 @@ void CCalculatorDlg::OnBnClickedOperatorRange(UINT nID)
 
 void CCalculatorDlg::OnBnClickedEnter()
 {
-	// TODO: Add your control notification handler code here
+	if (m_operator == -1 || m_currentInput.IsEmpty())
+	{
+		return;
+	}
+
 	double secondNumber = _ttof(m_currentInput);
 	double result{};
 	CString strResult{};
@@ -275,7 +340,7 @@ void CCalculatorDlg::OnBnClickedEnter()
 	case 0:
 		result = m_firstNumber + secondNumber;
 		break;
-		
+
 	case 1:
 		result = m_firstNumber - secondNumber;
 		break;
@@ -287,22 +352,25 @@ void CCalculatorDlg::OnBnClickedEnter()
 	case 3:
 		if (secondNumber == 0)
 		{
+			AfxMessageBox(_T("0으로 나눌 수 없습니다."));
 			return;
 		}
+
 		result = m_firstNumber / secondNumber;
 		break;
 	}
-	
-	strResult.Format(_T("\r\n= %g\r\n\r\n"), result);
+
+	strResult.Format(_T("\r\n = %g\r\n\r\n"), result);
 
 	m_calcResult.SetSel(-1, -1);
 	m_calcResult.ReplaceSel(strResult);
 
 	m_currentInput = _T("");
-	
+
 	m_finalResult = result;
 	g_logHistory.push_back(m_finalResult);
 
+	m_operator = -1;
 	m_isNewInput = true;
 }
 

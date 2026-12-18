@@ -34,9 +34,9 @@ protected:
 public:
 
 	// 프로그램이 상시 기억해야 하는 변수
-	double	m_firstNumber;	// 첫 번째로 입력된 숫자 보관
-	int		m_operator;		// 어떤 연산자가 눌렀는지 보관
-	bool	m_isNewInput;	// 연산자를 누른 직후인지 확인
+	double	m_firstNumber{ 0.0 };	// 첫 번째로 입력된 숫자 보관
+	int		m_operator{ -1 };		// 어떤 연산자가 눌렀는지 보관
+	bool	m_isNewInput{ false };	// 연산자를 누른 직후인지 확인
 
 	// 연산값을 표기할 변수 (CEdit)
 	CEdit m_calcResult;
